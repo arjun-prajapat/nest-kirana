@@ -1,8 +1,11 @@
 import {
+  BadRequestException,
   Body,
+  ConflictException,
   Controller,
   Delete,
   Get,
+  NotFoundException,
   Param,
   ParseBoolPipe,
   Patch,
@@ -11,48 +14,88 @@ import {
   Query,
 } from '@nestjs/common';
 import { UsersService } from './users.service.js';
+import { CreateUserDto } from './dto/create.user.dto.js';
+import { UpdateUserDto, UpdateUserNameDto } from './dto/update.user.dto.js';
+import { User } from './interface/user.interface.js';
+import { ResponseDto } from './dto/response.dto.js';
 
 @Controller('users')
 export class UsersController {
   constructor(private readonly userservice: UsersService) {}
 
-  //   @Get(':name/order/:id')
-  //   getUser(
-  //     @Param('name') name: string,
-  //     @Param('id') id: string,
-  //     @Query('gst') gst: string,
-  //   ) {
-  //     const isGst = gst && gst === 'true' ? true : false;
-  //     return this.userservice.getUser(name, id, isGst);
-  //   }
-
   @Get()
-  getUser() {
-    return this.userservice.getAllUser();
+  getUser(): ResponseDto {
+    const data: User[] = this.userservice.getAllUser();
+    return {
+      status: true,
+      message: 'User list get successfully',
+      data: data,
+    };
   }
 
   @Get(':id')
-  getUserById(@Param('id') id: string) {
-    return this.userservice.getUserById(Number(id));
+  getUserById(@Param('id') id: string): ResponseDto {
+    const user: User | Error | undefined = this.userservice.getUserById(
+      Number(id),
+    );
+    return {
+      status: true,
+      message: 'User get successfully',
+      data: user,
+    };
   }
 
   @Post()
-  createUser(@Body() body: any) {
-    return this.userservice.createUser(body);
+  createUser(@Body() createUserDto: CreateUserDto): ResponseDto {
+    const createdUser: User | undefined | Error =
+      this.userservice.createUser(createUserDto);
+
+    return {
+      status: true,
+      message: 'User get successfully',
+      data: createdUser,
+    };
   }
 
   @Put(':id')
-  updateUser(@Param('id') id: string, @Body() body: any) {
-    return this.userservice.updateUser(Number(id), body);
+  updateUser(
+    @Param('id') id: string,
+    @Body() updateUserDto: UpdateUserDto,
+  ): ResponseDto {
+    const updatedUser = this.userservice.updateUser(Number(id), updateUserDto);
+    return {
+      status: true,
+      message: 'User Updated successfully',
+      data: updatedUser,
+    };
   }
 
   @Patch(':id')
-  updateUserName(@Param('id') id: string, @Body('name') name: any) {
-    return this.userservice.updateName(Number(id), name);
+  updateUserName(
+    @Param('id') id: string,
+    @Body() updateUserNameDto: UpdateUserNameDto,
+  ): ResponseDto {
+    const updateUserName = this.userservice.updateName(
+      Number(id),
+      updateUserNameDto,
+    );
+    return {
+      status: true,
+      message: 'User Name Updated Successfully',
+      data: updateUserName,
+    };
   }
 
   @Delete(':id')
-  DeleteUser(@Param('id') id: string) {
-    return this.userservice.deleteUser(Number(id));
+  DeleteUser(@Param('id') id: string): ResponseDto {
+    const deleteUser = this.userservice.deleteUser(Number(id));
+    if (deleteUser === true) {
+      return {
+        status: true,
+        message: 'User Deleted Successfully',
+      };
+    } else {
+      throw new BadRequestException();
+    }
   }
 }
