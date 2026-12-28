@@ -1,9 +1,15 @@
-import { Injectable } from '@nestjs/common';
-import { findIndex } from 'rxjs';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { CreateUserDto } from './dto/create.user.dto.js';
+import { UpdateUserDto, UpdateUserNameDto } from './dto/update.user.dto.js';
+import { User } from './interface/user.interface.js';
 
 @Injectable()
 export class UsersService {
-  private UserData: any[] = [
+  private UserData: User[] = [
     {
       id: 1,
       name: 'Arjun',
@@ -21,93 +27,64 @@ export class UsersService {
     },
   ];
 
-  //   getUser(name: string, id: string, isGst: boolean): string {
-  //     if (isGst)
-  //       return `Welcome ${name},\n Please find your new order ID : ${id}, and your GST ammount is 1800 USD`;
-  //     return `Welcome ${name},\n Please find your new order ID : ${id}`;
-  //   }
-
-  getAllUser() {
-    return {
-      status: true,
-      message: 'User list get successfully',
-      data: this.UserData,
-    };
+  getAllUser(): User[] {
+    return this.UserData;
   }
 
-  getUserById(id: number) {
+  getUserById(id: number): User | undefined {
     const index = this.UserData.findIndex((user) => user.id === id);
     if (index === -1) {
-      return {
-        status: false,
-        message: 'User not found!',
-      };
+      throw new NotFoundException('User not found!');
     }
-    return {
-      status: true,
-      message: 'User get successfully',
-      data: this.UserData.find((user) => user.id === id),
-    };
+    return this.UserData.find((user) => user.id === id);
   }
 
-  createUser(body: any): any {
-    this.UserData.push(body);
-    return {
-      status: true,
-      message: 'User created successfully',
-      data: this.UserData,
-    };
+  createUser(createUserDto: CreateUserDto): User | undefined {
+    // Check if email already exist
+    const existing = this.UserData.find(
+      (user) => user.email === createUserDto.email,
+    );
+    if (existing) {
+      throw new ConflictException('User already exist!');
+    }
+    // Get Id
+    const id = this.UserData.length + 1;
+    this.UserData.push({ id, ...createUserDto });
+    return { id, ...createUserDto };
   }
 
-  updateUser(id: number, body: any): any {
+  updateUser(id: number, updateUserDto: UpdateUserDto): User | undefined {
     const index = this.UserData.findIndex((user) => user.id === id);
     if (index === -1) {
-      return {
-        status: false,
-        message: 'User not found!',
-      };
+      throw new NotFoundException('User not found!');
     }
     this.UserData[index] = {
       id,
-      ...body,
+      ...updateUserDto,
     };
-    return {
-      status: true,
-      message: 'User Updated successfully',
-      data: this.UserData,
-    };
+    return this.UserData[index];
   }
 
-  updateName(id: number, name: string): any {
+  updateName(
+    id: number,
+    updateUserNameDto: UpdateUserNameDto,
+  ): User | undefined {
     const user = this.UserData.find((user) => user.id === id);
     if (!user) {
-      return {
-        status: false,
-        message: 'User not found!',
-      };
+      throw new NotFoundException('User already exist!');
     }
-    user.name = name;
+    user.name = updateUserNameDto.name;
     const index = this.UserData.findIndex((user) => user.id === id);
     this.UserData[index] = user;
-    return {
-      status: true,
-      message: 'User Name Updated successfully',
-      data: this.UserData,
-    };
+    return this.UserData[index];
   }
 
-  deleteUser(id: number) {
+  deleteUser(id: number): boolean {
     const index = this.UserData.findIndex((user) => user.id === id);
     if (index === -1) {
-      return {
-        status: false,
-        message: 'User not found!',
-      };
+      throw new NotFoundException('User not found!');
     }
     this.UserData.splice(index, 1);
-    return {
-      status: true,
-      message: 'User Deleted succeessfully.',
-    };
+    return true;
   }
 }
